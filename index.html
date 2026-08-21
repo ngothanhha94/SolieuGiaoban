@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUẢN LÝ SỐ LIỆU & THÔNG TIN BỆNH NHÂN - BVĐK LÃNH BINH THĂNG</title>
+<!-- SheetJS Library để xuất file Excel chuẩn định dạng .xlsx -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: #e6ecf0;
+    display: flex;
+    justify-content: center;
+    padding: 16px 8px 30px;
+    color: #2c3e50;
+  }
+  .sheet {
+    width: 650px;
+    max-width: 100%;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    overflow: hidden;
+    padding-bottom: 16px;
+  }
+  .header {
+    background: linear-gradient(135deg, #0f6e5f, #07463c);
+    color: #fff;
+    text-align: center;
+    padding: 20px 16px 16px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .header .sub-title {
+    font-size: 11.5px;
+    opacity: 0.85;
+    margin-top: 4px;
+    letter-spacing: 0.3px;
+  }
+  .date-picker-box {
+    margin-top: 14px;
+    background: rgba(255,255,255,0.15);
+    padding: 8px 12px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .date-picker-box input[type="date"] {
+    border: none;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0a4f45;
+    outline: none;
+    cursor: pointer;
+  }
+  .status-badge {
+    margin-top: 6px;
+    font-size: 12px;
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 500;
+  }
+  .status-badge.saved {
+    background: #d4edda;
+    color: #155724;
+  }
+  .status-badge.new {
+    background: #fff3cd;
+    color: #856404;
+  }
+
+  /* THANH CHUYỂN TAB THIẾT KẾ RIÊNG BIỆT DẠNG PILL/CARD */
+  .tab-bar-container {
+    padding: 12px 16px 4px;
+    background: #f4f7f8;
+    border-bottom: 1px solid #e1e8ea;
+  }
+  .tab-bar {
+    display: flex;
+    gap: 10px;
+    background: #e2eaed;
+    padding: 5px;
+    border-radius: 12px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 8px;
+    text-align: center;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #526765;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .tab-btn.active {
+    background: #0f6e5f;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(15,110,95,0.25);
+  }
+
+  .content {
+    padding: 14px 16px 6px;
+  }
+  .section-title {
+    margin: 14px 0 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f6e5f;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-left: 4px solid #0f6e5f;
+    padding-left: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Khung ca trực 2 cột */
+  .duty-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    background: #f4faf8;
+    border: 1px solid #cce8e2;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+  .duty-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .duty-cell label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0a4f45;
+    text-transform: uppercase;
+  }
+  .duty-cell input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #ccd7d9;
+    border-radius: 6px;
+    font-size: 13.5px;
+    background: #ffffff;
+    color: #14282a;
+    font-weight: 500;
+    outline: none;
+  }
+  .duty-cell input:focus {
+    border-color: #0f6e5f;
+    box-shadow: 0 0 0 2px rgba(15,110,95,0.15);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 4px;
+    border-bottom: 1px solid #f0f3f4;
+  }
+  .row:last-child { border-bottom: none; }
+  .row .label {
+    font-size: 13.5px;
+    color: #334e4e;
+    flex: 1;
+    padding-right: 8px;
+    line-height: 1.35;
+  }
+  .row input {
+    width: 84px;
+    text-align: center;
+    font-size: 15px;
+    padding: 6px 4px;
+    border: 1px solid #ccd7d9;
+    border-radius: 8px;
+    background: #fcfdfe;
+    color: #14282a;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .row input:focus {
+    outline: none;
+    border-color: #0f6e5f;
+    background: #fff;
+    box-shadow: 0 0 0 2px rgba(15,110,95,0.15);
+  }
+  .row.calc {
+    background: #f4faf8;
+    border-radius: 8px;
+    padding: 8px 6px;
+    margin: 4px 0;
+  }
+  .row.calc .label {
+    font-weight: 600;
+    color: #0a4f45;
+  }
+  .row.calc input {
+    background: #e2f3ee;
+    border-color: #7fc4ae;
+    color: #07463c;
+    font-weight: 700;
+  }
+
+  /* Grid 2 cột & 3 cột */
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 4px 0;
+  }
+  .grid2 .cell {
+    background: #f8fafb;
+    border: 1px solid #e3e9eb;
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+  }
+  .grid2 .cell .label {
+    font-size: 12px;
+    color: #334e4e;
+    margin-bottom: 6px;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.25;
+    font-weight: 500;
+  }
+  .grid2 .cell input {
+    width: 100%;
+    text-align: center;
+    font-size: 15px;
+    padding: 6px 4px;
+    border: 1px solid #ccd7d9;
+    border-radius: 8px;
+    background: #fff;
+    font-weight: 600;
+  }
+  .grid2 .cell input:focus {
+    outline: none;
+    border-color: #0f6e5f;
+    box-shadow: 0 0 0 2px rgba(15,110,95,0.15);
+  }
+
+  .grid3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    padding: 4px 0 8px;
+  }
+  .grid3 .cell {
+    background: #f8fafb;
+    border: 1px solid #e3e9eb;
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .grid3 .cell.calc-cell {
+    background: #f4faf8;
+    border-color: #b2dfdb;
+  }
+  .grid3 .cell .label {
+    font-size: 11.5px;
+    color: #334e4e;
+    margin-bottom: 6px;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
+    font-weight: 600;
+  }
+  .grid3 .cell.calc-cell .label {
+    color: #0a4f45;
+  }
+  .grid3 .cell input {
+    width: 100%;
+    text-align: center;
+    font-size: 15px;
+    padding: 6px 2px;
+    border: 1px solid #ccd7d9;
+    border-radius: 8px;
+    background: #fff;
+    font-weight: 600;
+  }
+  .grid3 .cell.calc-cell input {
+    background: #e2f3ee;
+    border-color: #7fc4ae;
+    color: #07463c;
+    font-weight: 700;
+  }
+  .grid3 .cell input:focus {
+    outline: none;
+    border-color: #0f6e5f;
+    box-shadow: 0 0 0 2px rgba(15,110,95,0.15);
+  }
+
+  /* CSS CHO TAB THÔNG TIN BỆNH NHÂN */
+  .patient-box {
+    margin-bottom: 16px;
+    background: #f9fbfb;
+    border: 1px solid #e2eaeb;
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .patient-box-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .patient-box-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0a4f45;
+    text-transform: uppercase;
+  }
+  .btn-add-patient {
+    background: #0f6e5f;
+    color: #fff;
+    border: none;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-add-patient:hover { background: #08493f; }
+
+  .patient-item {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    margin-bottom: 8px;
+    background: #ffffff;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #d9e3e4;
+  }
+  .patient-item .p-stt {
+    font-weight: 700;
+    color: #0f6e5f;
+    font-size: 12.5px;
+    width: 22px;
+    text-align: center;
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+  .patient-item input.p-info {
+    flex: 1.1;
+    padding: 6px 8px;
+    font-size: 12.5px;
+    border: 1px solid #ccd7d9;
+    border-radius: 6px;
+    outline: none;
+  }
+  .patient-item input.p-ns {
+    width: 72px;
+    flex-shrink: 0;
+    text-align: center;
+    padding: 6px 4px;
+    font-size: 12.5px;
+    border: 1px solid #ccd7d9;
+    border-radius: 6px;
+    outline: none;
+  }
+  .patient-item textarea.p-diag {
+    flex: 2;
+    padding: 6px 8px;
+    font-size: 12.5px;
+    font-family: inherit;
+    border: 1px solid #ccd7d9;
+    border-radius: 6px;
+    outline: none;
+    resize: none;
+    overflow: hidden;
+    min-height: 33px;
+    line-height: 1.4;
+  }
+  .patient-item input:focus,
+  .patient-item textarea:focus {
+    border-color: #0f6e5f;
+    box-shadow: 0 0 0 2px rgba(15,110,95,0.1);
+  }
+  .btn-del-patient {
+    background: #ffebeb;
+    color: #c53030;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    width: 28px;
+    height: 31px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+  .btn-del-patient:hover { background: #fca5a5; }
+
+  /* Bảng giải thích phím tắt có nút ẩn/hiện */
+  .shortcut-legend-wrapper {
+    background: #f0f7f6;
+    border: 1px solid #c2ded7;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: #1a4d44;
+  }
+  .shortcut-legend-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .shortcut-legend-header b { color: #0a4f45; }
+  .btn-toggle-shortcut {
+    background: #e2f3ee;
+    border: 1px solid #0f6e5f;
+    color: #0f6e5f;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-toggle-shortcut:hover {
+    background: #0f6e5f;
+    color: #fff;
+  }
+  .shortcut-legend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed #b2dfdb;
+    font-size: 11.5px;
+  }
+
+  /* Nút bấm thao tác */
+  .btn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 16px 14px;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .btn {
+    flex: 1;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-save {
+    background: #0f6e5f;
+    color: #ffffff;
+  }
+  .btn-save:hover { background: #0a4f45; }
+  .btn-excel {
+    background: #1d6f42;
+    color: #ffffff;
+  }
+  .btn-excel:hover { background: #155734; }
+  .btn-reset {
+    background: #f1f3f4;
+    color: #4a5568;
+  }
+  .btn-reset:hover { background: #e2e8f0; }
+  .btn-delete {
+    background: #fff0f0;
+    color: #c53030;
+  }
+  .btn-delete:hover { background: #fed7d7; }
+
+  /* Bảng lịch sử tóm tắt */
+  .history-box {
+    margin: 10px 16px 4px;
+    border-top: 1px dashed #d1dcdf;
+    padding-top: 12px;
+  }
+  .history-box h3 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: #0f6e5f;
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: #fafcfc;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #e1e8ea;
+  }
+  .history-table th {
+    background: #eaf3f1;
+    color: #0a4f45;
+    padding: 6px 4px;
+    text-align: center;
+  }
+  .history-table td {
+    padding: 6px 4px;
+    text-align: center;
+    border-bottom: 1px solid #edf2f4;
+  }
+  .history-table tr:hover {
+    background: #f0f7f5;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <div class="header">
+    <h1>KHOA TIM MẠCH - CHUYỂN HOÁ</h1>
+    <div class="sub-title">BỆNH VIỆN ĐA KHOA LÃNH BINH THĂNG</div>
+    
+    <div class="date-picker-box">
+      <span>Chọn ngày:</span>
+      <input type="date" id="ngayBaoCao" onchange="taiDuLieuTheoNgay()">
+    </div>
+    <div id="statusBadge" class="status-badge new">Dữ liệu mới (Chưa lưu)</div>
+  </div>
+
+  <!-- THANH ĐIỀU HƯỚNG TAB THIẾT KẾ RIÊNG BIỆT -->
+  <div class="tab-bar-container">
+    <div class="tab-bar">
+      <button type="button" id="tabBtn1" class="tab-btn active" onclick="switchTab('tab1')">
+        📊 QUẢN LÝ SỐ LIỆU
+      </button>
+      <button type="button" id="tabBtn2" class="tab-btn" onclick="switchTab('tab2')">
+        📋 THÔNG TIN BỆNH NHÂN
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB 1: SỐ LIỆU KHOA -->
+  <div id="tab1" class="content">
+    <div class="duty-box">
+      <div class="duty-cell">
+        <label>🩺 Bác sĩ trực</label>
+        <input type="text" id="bacSiTruc" placeholder="Nhập tên bác sĩ...">
+      </div>
+      <div class="duty-cell">
+        <label>💊 Điều dưỡng trực</label>
+        <input type="text" id="dieuDuongTruc" placeholder="Nhập tên ĐD...">
+      </div>
+    </div>
+
+    <div class="section-title">1. Tình hình Nội trú</div>
+    <div class="row">
+      <div class="label">Bệnh cũ ngày trước</div>
+      <input type="number" id="benhCu" value="0" min="0" onfocus="xoaSoKhong(this)" oninput="tinhToan()" onblur="kiemTraSoRong(this)">
+    </div>
+    <div class="row">
+      <div class="label">Nhập viện</div>
+      <input type="number" id="nhapVien" value="0" min="0" onfocus="xoaSoKhong(this)" oninput="tinhToan()" onblur="kiemTraSoRong(this)">
+    </div>
+    <div class="row calc">
+      <div class="label">Tổng số ca nội trú (A)</div>
+      <input type="number" id="tongNoiTru" value="0" readonly>
+    </div>
+    <div class="row">
+      <div class="label">Xuất viện</div>
+      <input type="number" id="xuatVien" value="0" min="0" onfocus="xoaSoKhong(this)" oninput="tinhToan()" onblur="kiemTraSoRong(this)">
+    </div>
+    
+    <div class="grid2">
+      <div class="cell">
+        <div class="label">Chuyển khoa</div>
+        <input type="number" id="chuyenKhoa" value="0" min="0" onfocus="xoaSoKhong(this)" oninput="tinhToan()" onblur="kiemTraSoRong(this)">
+      </div>
+      <div class="cell">
+        <div class="label">Chuyển viện</div>
+        <input type="number" id="chuyenVien" value="0" min="0" onfocus="xoaSoKhong(this)" oninput="tinhToan()" onblur="kiemTraSoRong(this)">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="cell">
+        <div class="label">Bệnh nặng xin về</div>
+        <input type="number" id="benhNangXinVe" value="0" min="0" onfocus="xoaSoKhong(this)" oninput="tinhToan()" onblur="kiemTraSoRong(this)">
+      </div>
+      <div class="cell">
+        <div class="label">Tử vong</div>
+        <input type="number" id="tuVong" value="0" min="0" onfocus="xoaSoKhong(this)" oninput="tinhToan()" onblur="kiemTraSoRong(this)">
+      </div>
+    </div>
+
+    <div class="row calc">
+      <div class="label">Số ca hiện tại (B)</div>
+      <input type="number" id="soCaHienTai" value="0" readonly>
+    </div>
+
+    <div class="section-title">2. Phân loại Chăm sóc</div>
+    <div class="grid3">
+      <div class="cell">
+        <div class="label">Chăm sóc Cấp 1</div>
+        <input type="number" id="capSoc1" value="0" min="0" onfocus="xoaSoKhong(this)" oninput="tinhToan()" onblur="kiemTraSoRong(this)">
+      </div>
+      <div class="cell">
+        <div class="label">Chăm sóc Cấp 2</div>
+        <input type="number" id="capSoc2" value="0" min="0" onfocus="xoaSoKhong(this)" oninput="tinhToan()" onblur="kiemTraSoRong(this)">
+      </div>
+      <div class="cell calc-cell">
+        <div class="label">Chăm sóc Cấp 3</div>
+        <input type="number" id="capSoc3" value="0" readonly>
+      </div>
+    </div>
+
+    <div class="section-title">3. Số liệu Tim mạch & Thăm dò</div>
+    <div class="grid2">
+      <div class="cell">
+        <div class="label">Số ca PK Tim mạch</div>
+        <input type="number" id="pkTimMach" value="0" min="0" onfocus="xoaSoKhong(this)" onblur="kiemTraSoRong(this)">
+      </div>
+      <div class="cell">
+        <div class="label">Số ca Siêu âm tim</div>
+        <input type="number" id="saTim" value="0" min="0" onfocus="xoaSoKhong(this)" onblur="kiemTraSoRong(this)">
+      </div>
+      <div class="cell">
+        <div class="label">Số ca Holter ECG</div>
+        <input type="number" id="holterECG" value="0" min="0" onfocus="xoaSoKhong(this)" onblur="kiemTraSoRong(this)">
+      </div>
+      <div class="cell">
+        <div class="label">Số ca Điện tâm đồ</div>
+        <input type="number" id="dienTamDo" value="0" min="0" onfocus="xoaSoKhong(this)" onblur="kiemTraSoRong(this)">
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: THÔNG TIN BỆNH NHÂN -->
+  <div id="tab2" class="content" style="display: none;">
+    <!-- Khung phím tắt có nút ẩn/hiện -->
+    <div class="shortcut-legend-wrapper">
+      <div class="shortcut-legend-header" onclick="toggleShortcuts()">
+        <span>💡 <b>Phím tắt Chẩn đoán</b> (Gõ rồi ấn phím cách hoặc phẩy)</span>
+        <button type="button" class="btn-toggle-shortcut" id="btnToggleShortcuts">Hiện phím tắt ▾</button>
+      </div>
+      <div id="shortcutContent" class="shortcut-legend-grid" style="display: none;">
+        <div>• <b>THA:</b> Tăng huyết áp</div>
+        <div>• <b>ST:</b> Suy Tim</div>
+        <div>• <b>NMCT:</b> Nhồi máu cơ tim</div>
+        <div>• <b>DTD / ĐTĐ:</b> Đái tháo đường</div>
+        <div>• <b>SHH:</b> Suy hô hấp</div>
+        <div>• <b>VP:</b> Viêm phổi</div>
+        <div>• <b>TTP:</b> Thuyên tắc phổi</div>
+        <div>• <b>TN:</b> Trào ngược DD-TQ</div>
+        <div>• <b>HCVC:</b> Hội chứng vành cấp</div>
+        <div>• <b>RLTH:</b> RL tiêu hoá</div>
+        <div>• <b>RN:</b> Rung nhĩ</div>
+        <div>• <b>RLTĐ / RLTD:</b> RL tiền đình</div>
+        <div>• <b>NMN:</b> Nhồi máu não</div>
+        <div>• <b>XHN:</b> Xuất huyết não</div>
+        <div>• <b>SNX:</b> Suy nút xoang</div>
+        <div>• <b>RLMM:</b> RL lipid máu</div>
+        <div>• <b>BTM:</b> Bệnh thân mạn</div>
+      </div>
+    </div>
+
+    <!-- Mục 1: BN Nhập viện -->
+    <div class="patient-box">
+      <div class="patient-box-header">
+        <span class="patient-box-title">1. Bệnh nhân nhập viện</span>
+        <button type="button" class="btn-add-patient" onclick="themBenhNhan('boxNhapVien')">+ Thêm BN</button>
+      </div>
+      <div id="boxNhapVien"></div>
+    </div>
+
+    <!-- Mục 2: BN Chuyển khoa, chuyển viện -->
+    <div class="patient-box">
+      <div class="patient-box-header">
+        <span class="patient-box-title">2. Bệnh nhân chuyển khoa, chuyển viện</span>
+        <button type="button" class="btn-add-patient" onclick="themBenhNhan('boxChuyenVien')">+ Thêm BN</button>
+      </div>
+      <div id="boxChuyenVien"></div>
+    </div>
+
+    <!-- Mục 3: BN Bệnh nặng xin về -->
+    <div class="patient-box">
+      <div class="patient-box-header">
+        <span class="patient-box-title">3. Bệnh nhân bệnh nặng xin về</span>
+        <button type="button" class="btn-add-patient" onclick="themBenhNhan('boxNangXinVe')">+ Thêm BN</button>
+      </div>
+      <div id="boxNangXinVe"></div>
+    </div>
+
+    <!-- Mục 4: BN Tử vong -->
+    <div class="patient-box">
+      <div class="patient-box-header">
+        <span class="patient-box-title">4. Bệnh nhân tử vong</span>
+        <button type="button" class="btn-add-patient" onclick="themBenhNhan('boxTuVong')">+ Thêm BN</button>
+      </div>
+      <div id="boxTuVong"></div>
+    </div>
+  </div>
+
+  <!-- NÚT HÀNH ĐỘNG CHUNG CHO CẢ 2 TAB -->
+  <div class="btn-group">
+    <button class="btn btn-save" onclick="luuDuLieuNgay()">
+      💾 Lưu dữ liệu ngày này (Gồm cả 2 Tab)
+    </button>
+    <div class="btn-row">
+      <button class="btn btn-excel" onclick="xuatExcel()">
+        📊 Xuất toàn bộ ra Excel (.xlsx)
+      </button>
+      <button class="btn btn-reset" onclick="xoaForm()">
+        🔄 Xóa làm mới
+      </button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-delete" onclick="xoaNgayHienTai()">
+        🗑️ Xóa dữ liệu ngày đang chọn
+      </button>
+    </div>
+  </div>
+
+  <!-- Bảng tóm tắt các ngày đã lưu -->
+  <div class="history-box">
+    <h3>
+      <span>📅 Các ngày gần nhất đã lưu</span>
+      <small style="font-weight:normal; font-size:11px; color:#666;">(Bấm để xem lại)</small>
+    </h3>
+    <table class="history-table">
+      <thead>
+        <tr>
+          <th>Ngày</th>
+          <th>BS/ĐD Trực</th>
+          <th>Tổng NT</th>
+          <th>Hiện tại</th>
+          <th>PK TM</th>
+        </tr>
+      </thead>
+      <tbody id="historyTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'KHOA_TIM_MACH_DATA_STORE_V6';
+
+const FIELD_IDS = [
+  'benhCu', 'nhapVien', 'tongNoiTru', 
+  'xuatVien', 'chuyenKhoa', 'chuyenVien', 'benhNangXinVe', 'tuVong', 'soCaHienTai',
+  'capSoc1', 'capSoc2', 'capSoc3',
+  'pkTimMach', 'saTim', 'holterECG', 'dienTamDo'
+];
+
+const PATIENT_BOX_IDS = ['boxNhapVien', 'boxChuyenVien', 'boxNangXinVe', 'boxTuVong'];
+
+// BẢNG TỪ ĐIỂN PHÍM TẮT CHẨN ĐOÁN
+const SHORTCUTS = {
+  'THA': 'Tăng huyết áp',
+  'ST': 'Suy Tim',
+  'NMCT': 'Nhồi máu cơ tim',
+  'DTD': 'Đái tháo đường',
+  'ĐTĐ': 'Đái tháo đường',
+  'SHH': 'Suy hô hấp',
+  'VP': 'Viêm phổi',
+  'TTP': 'Thuyên tắc phổi',
+  'TN': 'Trào ngược DD-TQ',
+  'HCVC': 'Hội chứng vành cấp',
+  'RLTH': 'RL tiêu hoá',
+  'RN': 'Rung nhĩ',
+  'RLTĐ': 'RL tiền đình',
+  'RLTD': 'RL tiền đình',
+  'NMN': 'Nhồi máu não',
+  'XHN': 'Xuất huyết não',
+  'SNX': 'Suy nút xoang',
+  'RLMM': 'RL lipid máu',
+  'BTM': 'Bệnh thân mạn'
+};
+
+// Ẩn / Hiện danh sách phím tắt
+function toggleShortcuts() {
+  const content = document.getElementById('shortcutContent');
+  const btn = document.getElementById('btnToggleShortcuts');
+  if (content.style.display === 'none' || content.style.display === '') {
+    content.style.display = 'grid';
+    btn.innerText = 'Ẩn phím tắt ▴';
+  } else {
+    content.style.display = 'none';
+    btn.innerText = 'Hiện phím tắt ▾';
+  }
+}
+
+// 1. Chuyển đổi qua lại giữa 2 Tab
+function switchTab(tabId) {
+  document.getElementById('tab1').style.display = tabId === 'tab1' ? 'block' : 'none';
+  document.getElementById('tab2').style.display = tabId === 'tab2' ? 'block' : 'none';
+  document.getElementById('tabBtn1').className = tabId === 'tab1' ? 'tab-btn active' : 'tab-btn';
+  document.getElementById('tabBtn2').className = tabId === 'tab2' ? 'tab-btn active' : 'tab-btn';
+
+  if (tabId === 'tab2') {
+    document.querySelectorAll('.p-diag').forEach(ta => autoResizeTextarea(ta));
+  }
+}
+
+// Xóa số 0 khi chạm/click vào ô để nhập liệu ngay
+function xoaSoKhong(el) {
+  if (el.value === '0' || el.value === 0) {
+    el.value = '';
+  }
+}
+
+// Tự động gán lại 0 nếu để trống khi rời khỏi ô
+function kiemTraSoRong(el) {
+  if (el.value.trim() === '') {
+    el.value = 0;
+  }
+  tinhToan();
+}
+
+// Hàm lấy giá trị số
+function num(id) {
+  const el = document.getElementById(id);
+  if (!el || el.value === '') return 0;
+  const v = parseFloat(el.value);
+  return isNaN(v) ? 0 : v;
+}
+
+// 2. Tính toán Tab số liệu
+function tinhToan() {
+  const benhCu = num('benhCu');
+  const nhapVien = num('nhapVien');
+  const tongNoiTru = benhCu + nhapVien;
+  document.getElementById('tongNoiTru').value = tongNoiTru;
+
+  const xuatVien = num('xuatVien');
+  const chuyenKhoa = num('chuyenKhoa');
+  const chuyenVien = num('chuyenVien');
+  const benhNangXinVe = num('benhNangXinVe');
+  const tuVong = num('tuVong');
+  
+  const soCaHienTai = Math.max(0, tongNoiTru - xuatVien - chuyenKhoa - chuyenVien - benhNangXinVe - tuVong);
+  document.getElementById('soCaHienTai').value = soCaHienTai;
+
+  const capSoc1 = num('capSoc1');
+  const capSoc2 = num('capSoc2');
+  const capSoc3 = Math.max(0, tongNoiTru - capSoc1 - capSoc2);
+  document.getElementById('capSoc3').value = capSoc3;
+}
+
+function autoResizeTextarea(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+
+// 3. Xử lý mở rộng phím tắt khi gõ ở ô Chẩn đoán
+function handleShortcutInput(el) {
+  let val = el.value;
+  for (let key in SHORTCUTS) {
+    const regex = new RegExp('(^|\\s)' + key + '(?=\\s|$|,|\\.)', 'gi');
+    if (regex.test(val)) {
+      val = val.replace(regex, (match) => {
+        const prefix = match.startsWith(' ') ? ' ' : '';
+        return prefix + SHORTCUTS[key];
+      });
+      el.value = val;
+    }
+  }
+  autoResizeTextarea(el);
+}
+
+// 4. Thêm dòng bệnh nhân
+function themBenhNhan(boxId, infoVal = '', nsVal = '', diagVal = '') {
+  const container = document.getElementById(boxId);
+  const div = document.createElement('div');
+  div.className = 'patient-item';
+
+  div.innerHTML = `
+    <span class="p-stt"></span>
+    <input type="text" class="p-info" placeholder="Họ tên BN, phòng/giường..." value="${infoVal}">
+    <input type="text" class="p-ns" placeholder="Năm sinh" value="${nsVal}" maxlength="4">
+    <textarea class="p-diag" placeholder="Chẩn đoán (gõ THA, ST, NMCT...)" rows="1" oninput="handleShortcutInput(this)" onblur="handleShortcutInput(this)">${diagVal}</textarea>
+    <button type="button" class="btn-del-patient" title="Xóa BN này" onclick="xoaDongBN(this, '${boxId}')">×</button>
+  `;
+
+  container.appendChild(div);
+  capNhatSTT(boxId);
+
+  const textarea = div.querySelector('.p-diag');
+  autoResizeTextarea(textarea);
+}
+
+function xoaDongBN(btn, boxId) {
+  const row = btn.closest('.patient-item');
+  row.remove();
+  capNhatSTT(boxId);
+}
+
+function capNhatSTT(boxId) {
+  const container = document.getElementById(boxId);
+  const items = container.querySelectorAll('.patient-item');
+  items.forEach((item, index) => {
+    item.querySelector('.p-stt').innerText = (index + 1) + '.';
+  });
+}
+
+// 5. Quản lý kho dữ liệu LocalStorage
+function getStore() {
+  const data = localStorage.getItem(STORAGE_KEY);
+  return data ? JSON.parse(data) : {};
+}
+
+function saveStore(store) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+}
+
+// 6. Tải dữ liệu theo ngày đã chọn
+function taiDuLieuTheoNgay() {
+  const dateVal = document.getElementById('ngayBaoCao').value;
+  if (!dateVal) return;
+
+  const store = getStore();
+  const badge = document.getElementById('statusBadge');
+
+  if (store[dateVal]) {
+    const record = store[dateVal];
+    document.getElementById('bacSiTruc').value = record.bacSiTruc || '';
+    document.getElementById('dieuDuongTruc').value = record.dieuDuongTruc || '';
+
+    FIELD_IDS.forEach(id => {
+      if (document.getElementById(id)) {
+        const val = record[id];
+        document.getElementById(id).value = (val !== undefined && val !== null && val !== '') ? val : 0;
+      }
+    });
+    tinhToan();
+
+    PATIENT_BOX_IDS.forEach(boxId => {
+      const container = document.getElementById(boxId);
+      container.innerHTML = '';
+      const list = record[boxId] || [];
+      list.forEach(p => themBenhNhan(boxId, p.info || '', p.ns || '', p.diag || ''));
+    });
+
+    badge.className = 'status-badge saved';
+    badge.innerText = '✅ Đã lưu trên máy (' + dateVal + ')';
+  } else {
+    xoaForm(false);
+    
+    const prevDate = new Date(dateVal);
+    prevDate.setDate(prevDate.getDate() - 1);
+    const prevKey = prevDate.toISOString().split('T')[0];
+    if (store[prevKey] && store[prevKey].soCaHienTai !== undefined) {
+      document.getElementById('benhCu').value = store[prevKey].soCaHienTai;
+    }
+    
+    tinhToan();
+    badge.className = 'status-badge new';
+    badge.innerText = '📝 Ngày mới (Chưa lưu)';
+  }
+}
+
+// 7. Lưu dữ liệu cả 2 Tab
+function luuDuLieuNgay() {
+  const dateVal = document.getElementById('ngayBaoCao').value;
+  if (!dateVal) {
+    alert('Vui lòng chọn ngày báo cáo!');
+    return;
+  }
+
+  tinhToan();
+
+  const record = {
+    ngay: dateVal,
+    bacSiTruc: document.getElementById('bacSiTruc').value.trim(),
+    dieuDuongTruc: document.getElementById('dieuDuongTruc').value.trim(),
+    ngayCapNhat: new Date().toLocaleString('vi-VN')
+  };
+
+  FIELD_IDS.forEach(id => {
+    record[id] = num(id);
+  });
+
+  PATIENT_BOX_IDS.forEach(boxId => {
+    const container = document.getElementById(boxId);
+    const rows = container.querySelectorAll('.patient-item');
+    const list = [];
+    rows.forEach(r => {
+      const info = r.querySelector('.p-info').value.trim();
+      const ns = r.querySelector('.p-ns').value.trim();
+      const diag = r.querySelector('.p-diag').value.trim();
+      if (info !== '' || ns !== '' || diag !== '') {
+        list.push({ info, ns, diag });
+      }
+    });
+    record[boxId] = list;
+  });
+
+  const store = getStore();
+  store[dateVal] = record;
+  saveStore(store);
+
+  const badge = document.getElementById('statusBadge');
+  badge.className = 'status-badge saved';
+  badge.innerText = '✅ Đã lưu thành công (' + dateVal + ')';
+
+  capNhatBangLichSu();
+  alert('Đã lưu thành công dữ liệu ngày ' + dateVal + ' (Gồm cả Số liệu & Thông tin BN)');
+}
+
+// 8. Xóa toàn bộ form ngày này (Đặt lại về số 0)
+function xoaForm(clearDate = false) {
+  document.getElementById('bacSiTruc').value = '';
+  document.getElementById('dieuDuongTruc').value = '';
+  FIELD_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = 0;
+  });
+  PATIENT_BOX_IDS.forEach(boxId => {
+    document.getElementById(boxId).innerHTML = '';
+  });
+  if (clearDate) {
+    document.getElementById('ngayBaoCao').value = new Date().toISOString().split('T')[0];
+  }
+  tinhToan();
+}
+
+// 9. Xóa ngày hiện tại khỏi bộ nhớ
+function xoaNgayHienTai() {
+  const dateVal = document.getElementById('ngayBaoCao').value;
+  if (!dateVal) return;
+
+  const store = getStore();
+  if (!store[dateVal]) {
+    alert('Ngày này chưa có dữ liệu lưu trữ.');
+    return;
+  }
+
+  if (confirm(`Bạn có chắc muốn xóa dữ liệu ngày ${dateVal}?`)) {
+    delete store[dateVal];
+    saveStore(store);
+    taiDuLieuTheoNgay();
+    capNhatBangLichSu();
+    alert('Đã xóa dữ liệu ngày ' + dateVal);
+  }
+}
+
+// 10. Cập nhật bảng tóm tắt lịch sử
+function capNhatBangLichSu() {
+  const store = getStore();
+  const tbody = document.getElementById('historyTableBody');
+  tbody.innerHTML = '';
+
+  const dates = Object.keys(store).sort().reverse();
+
+  if (dates.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:#888; padding:12px;">Chưa có ngày nào được lưu</td></tr>';
+    return;
+  }
+
+  dates.slice(0, 7).forEach(d => {
+    const r = store[d];
+    const tr = document.createElement('tr');
+    tr.title = 'Bấm để xem và chỉnh sửa ngày này';
+    tr.onclick = function() {
+      document.getElementById('ngayBaoCao').value = d;
+      taiDuLieuTheoNgay();
+    };
+    
+    let trucInfo = '-';
+    if (r.bacSiTruc || r.dieuDuongTruc) {
+      trucInfo = `${r.bacSiTruc || ''}${r.bacSiTruc && r.dieuDuongTruc ? ' / ' : ''}${r.dieuDuongTruc || ''}`;
+    }
+
+    tr.innerHTML = `
+      <td style="font-weight:600; color:#0f6e5f;">${d}</td>
+      <td style="font-size:11px; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${trucInfo}</td>
+      <td>${r.tongNoiTru !== undefined ? r.tongNoiTru : 0}</td>
+      <td><b style="color:#0a4f45;">${r.soCaHienTai !== undefined ? r.soCaHienTai : 0}</b></td>
+      <td>${r.pkTimMach !== undefined ? r.pkTimMach : 0}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// 11. Xuất file Excel chuẩn gồm 2 Sheet (Số liệu & Bệnh nhân)
+function xuatExcel() {
+  const store = getStore();
+  const dates = Object.keys(store).sort();
+
+  if (dates.length === 0) {
+    alert('Chưa có dữ liệu ngày nào được lưu để xuất file Excel!');
+    return;
+  }
+
+  // Sheet 1: Số liệu tổng hợp
+  const sheet1Data = dates.map(d => {
+    const r = store[d];
+    return {
+      'Ngày': r.ngay,
+      'Bác sĩ trực': r.bacSiTruc || '',
+      'Điều dưỡng trực': r.dieuDuongTruc || '',
+      'Bệnh cũ': r.benhCu || 0,
+      'Nhập viện': r.nhapVien || 0,
+      'Tổng số nội trú': r.tongNoiTru || 0,
+      'Xuất viện': r.xuatVien || 0,
+      'Chuyển khoa': r.chuyenKhoa || 0,
+      'Chuyển viện': r.chuyenVien || 0,
+      'Bệnh nặng xin về': r.benhNangXinVe || 0,
+      'Tử vong': r.tuVong || 0,
+      'Số ca hiện tại': r.soCaHienTai || 0,
+      'Chăm sóc Cấp 1': r.capSoc1 || 0,
+      'Chăm sóc Cấp 2': r.capSoc2 || 0,
+      'Chăm sóc Cấp 3': r.capSoc3 || 0,
+      'PK Tim mạch': r.pkTimMach || 0,
+      'Siêu âm tim': r.saTim || 0,
+      'Holter ECG': r.holterECG || 0,
+      'Điện tâm đồ': r.dienTamDo || 0,
+      'Thời gian cập nhật': r.ngayCapNhat || ''
+    };
+  });
+
+  // Sheet 2: Danh sách chi tiết bệnh nhân
+  const sheet2Data = [];
+  const categoryNames = {
+    'boxNhapVien': '1. Nhập viện',
+    'boxChuyenVien': '2. Chuyển khoa/viện',
+    'boxNangXinVe': '3. Bệnh nặng xin về',
+    'boxTuVong': '4. Tử vong'
+  };
+
+  dates.forEach(d => {
+    const r = store[d];
+    PATIENT_BOX_IDS.forEach(boxId => {
+      const list = r[boxId] || [];
+      list.forEach((p, idx) => {
+        sheet2Data.push({
+          'Ngày': d,
+          'Phân loại': categoryNames[boxId],
+          'STT': idx + 1,
+          'Thông tin bệnh nhân': p.info,
+          'Năm sinh': p.ns || '',
+          'Chẩn đoán': p.diag,
+          'Bác sĩ trực': r.bacSiTruc || '',
+          'Điều dưỡng trực': r.dieuDuongTruc || ''
+        });
+      });
+    });
+  });
+
+  const wb = XLSX.utils.book_new();
+
+  // Tạo Sheet 1
+  const ws1 = XLSX.utils.json_to_sheet(sheet1Data);
+  ws1['!cols'] = [
+    {wch: 12}, {wch: 18}, {wch: 18}, {wch: 10}, {wch: 10},
+    {wch: 15}, {wch: 10}, {wch: 12}, {wch: 12}, {wch: 16},
+    {wch: 10}, {wch: 14}, {wch: 14}, {wch: 14}, {wch: 14},
+    {wch: 13}, {wch: 12}, {wch: 12}, {wch: 13}, {wch: 20}
+  ];
+  XLSX.utils.book_append_sheet(wb, ws1, "SoLieuTongHop");
+
+  // Tạo Sheet 2
+  if (sheet2Data.length > 0) {
+    const ws2 = XLSX.utils.json_to_sheet(sheet2Data);
+    ws2['!cols'] = [
+      {wch: 12}, {wch: 20}, {wch: 6}, {wch: 28}, {wch: 12}, {wch: 45}, {wch: 18}, {wch: 18}
+    ];
+    XLSX.utils.book_append_sheet(wb, ws2, "ThongTinBenhNhan");
+  }
+
+  const tenFile = `Bao_Cao_Khoa_Tim_Mach_${new Date().toISOString().split('T')[0]}.xlsx`;
+  XLSX.writeFile(wb, tenFile);
+}
+
+// Khởi chạy khi tải trang
+window.onload = function() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('ngayBaoCao').value = today;
+  taiDuLieuTheoNgay();
+  capNhatBangLichSu();
+};
+</script>
+</body>
+</html>
