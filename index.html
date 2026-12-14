@@ -553,6 +553,13 @@
 </head>
 <body>
 
+<div id="khungMa" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99;align-items:center;justify-content:center">
+  <div style="background:#fff;padding:20px;border-radius:12px;text-align:center">
+    <p><b>Nhập mã khoa</b></p>
+    <input type="password" id="maKhoa" style="font-size:16px;padding:8px">
+    <button type="button" class="btn btn-save" onclick="luuMa()">Vào</button>
+  </div>
+</div>
 <div class="sheet">
   <div class="header">
     <h1>KHOA TIM MẠCH - CHUYỂN HOÁ</h1>
@@ -682,7 +689,7 @@
       </div>
       <div id="shortcutContent" class="shortcut-legend-grid" style="display: none;">
         <div>• <b>THA:</b> Tăng huyết áp</div>
-        <div>• <b>ST:</b> Suy Tim</div>
+        <div>• <b>STIM:</b> Suy tim</div>
         <div>• <b>NMCT:</b> Nhồi máu cơ tim</div>
         <div>• <b>DTD / ĐTĐ:</b> Đái tháo đường</div>
         <div>• <b>SHH:</b> Suy hô hấp</div>
@@ -697,7 +704,7 @@
         <div>• <b>XHN:</b> Xuất huyết não</div>
         <div>• <b>SNX:</b> Suy nút xoang</div>
         <div>• <b>RLMM:</b> RL lipid máu</div>
-        <div>• <b>BTM:</b> Bệnh thân mạn</div>
+        <div>• <b>BTM:</b> Bệnh thận mạn</div>
       </div>
     </div>
 
@@ -794,7 +801,7 @@ const PATIENT_BOX_IDS = ['boxNhapVien', 'boxChuyenVien', 'boxNangXinVe', 'boxTuV
 // BẢNG TỪ ĐIỂN PHÍM TẮT CHẨN ĐOÁN
 const SHORTCUTS = {
   'THA': 'Tăng huyết áp',
-  'ST': 'Suy Tim',
+  'STIM': 'Suy tim',
   'NMCT': 'Nhồi máu cơ tim',
   'DTD': 'Đái tháo đường',
   'ĐTĐ': 'Đái tháo đường',
@@ -811,7 +818,7 @@ const SHORTCUTS = {
   'XHN': 'Xuất huyết não',
   'SNX': 'Suy nút xoang',
   'RLMM': 'RL lipid máu',
-  'BTM': 'Bệnh thân mạn'
+  'BTM': 'Bệnh thận mạn'
 };
 
 // Ẩn / Hiện danh sách phím tắt
@@ -890,21 +897,16 @@ function autoResizeTextarea(el) {
 }
 
 // 3. Xử lý mở rộng phím tắt khi gõ ở ô Chẩn đoán
-function handleShortcutInput(el) {
+function handleShortcutInput(el, ketThuc) {
+  // Chỉ thay khi gõ xong từ (dấu cách, phẩy, chấm) hoặc khi rời ô; chỉ nhận chữ IN HOA
   let val = el.value;
-  for (let key in SHORTCUTS) {
-    const regex = new RegExp('(^|\\s)' + key + '(?=\\s|$|,|\\.)', 'gi');
-    if (regex.test(val)) {
-      val = val.replace(regex, (match) => {
-        const prefix = match.startsWith(' ') ? ' ' : '';
-        return prefix + SHORTCUTS[key];
-      });
-      el.value = val;
-    }
+  for (const key in SHORTCUTS) {
+    const sau = ketThuc ? '(?=[\\s,.;]|$)' : '(?=[\\s,.;])';
+    val = val.replace(new RegExp('(^|[\\s,;+(])' + key + sau, 'g'), '$1' + SHORTCUTS[key]);
   }
+  if (val !== el.value) el.value = val;
   autoResizeTextarea(el);
 }
-
 // 4. Thêm dòng bệnh nhân
 function themBenhNhan(boxId, infoVal = '', nsVal = '', diagVal = '') {
   const container = document.getElementById(boxId);
@@ -913,12 +915,15 @@ function themBenhNhan(boxId, infoVal = '', nsVal = '', diagVal = '') {
 
   div.innerHTML = `
     <span class="p-stt"></span>
-    <input type="text" class="p-info" placeholder="Họ tên BN, phòng/giường..." value="${infoVal}">
-    <input type="text" class="p-ns" placeholder="Năm sinh" value="${nsVal}" maxlength="4">
-    <textarea class="p-diag" placeholder="Chẩn đoán (gõ THA, ST, NMCT...)" rows="1" oninput="handleShortcutInput(this)" onblur="handleShortcutInput(this)">${diagVal}</textarea>
+    <input type="text" class="p-info" placeholder="Họ tên BN, phòng/giường..." >
+    <input type="text" class="p-ns" placeholder="Năm sinh"  maxlength="4">
+    <textarea class="p-diag" placeholder="Chẩn đoán (gõ THA, STIM, NMCT...)" rows="1" oninput="handleShortcutInput(this)" onblur="handleShortcutInput(this, true)"></textarea>
     <button type="button" class="btn-del-patient" title="Xóa BN này" onclick="xoaDongBN(this, '${boxId}')">×</button>
   `;
 
+  div.querySelector('.p-info').value = infoVal;
+  div.querySelector('.p-ns').value = nsVal;
+  div.querySelector('.p-diag').value = diagVal;
   container.appendChild(div);
   capNhatSTT(boxId);
 
@@ -940,64 +945,67 @@ function capNhatSTT(boxId) {
   });
 }
 
-// 5. Quản lý kho dữ liệu LocalStorage
-function getStore() {
-  const data = localStorage.getItem(STORAGE_KEY);
-  return data ? JSON.parse(data) : {};
+// 5. Kho dữ liệu chung (Google Sheet qua Apps Script)
+const API_URL = 'DAN_LINK_APPS_SCRIPT_VAO_DAY';
+let STORE = {}, baseVersion = 0, sanSang = false;
+function getStore() { return STORE; }
+function ngayVN(d = new Date()) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-
-function saveStore(store) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+function esc(t) { return String(t).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'); }
+function hienKhungMa(hien) { document.getElementById('khungMa').style.display = hien ? 'flex' : 'none'; }
+function luuMa() {
+  localStorage.setItem('MA_KHOA', document.getElementById('maKhoa').value.trim());
+  hienKhungMa(false); taiDuLieuTheoNgay();
 }
-
+function baoTrangThai(cls, text) {
+  const b = document.getElementById('statusBadge');
+  b.className = 'status-badge ' + cls; b.innerText = text;
+}
+async function goiMayChu(body) {
+  body.code = localStorage.getItem('MA_KHOA') || '';
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+  const kq = await res.json();
+  if (kq.error === 'code') hienKhungMa(true);
+  if (kq.error) throw new Error(kq.error);
+  STORE = kq.store;
+}
+function benhCuTuDong(dateVal) {
+  const truoc = Object.keys(STORE).filter(d => d < dateVal).sort().pop();
+  const o = document.getElementById('benhCu');
+  o.readOnly = !!truoc;
+  if (truoc) o.value = STORE[truoc].soCaHienTai;
+  tinhToan();
+}
 // 6. Tải dữ liệu theo ngày đã chọn
-function taiDuLieuTheoNgay() {
+async function taiDuLieuTheoNgay() {
   const dateVal = document.getElementById('ngayBaoCao').value;
   if (!dateVal) return;
-
-  const store = getStore();
-  const badge = document.getElementById('statusBadge');
-
-  if (store[dateVal]) {
-    const record = store[dateVal];
+  sanSang = false; baoTrangThai('new', '⏳ Đang tải...');
+  try { await goiMayChu({ action: 'load' }); }
+  catch (e) { baoTrangThai('new', '⚠️ Chưa tải được dữ liệu. Kiểm tra mạng / mã khoa rồi chọn lại ngày'); return; }
+  if (dateVal !== document.getElementById('ngayBaoCao').value) return;
+  hienThi(dateVal);
+}
+function hienThi(dateVal) {
+  xoaForm(false);
+  const record = STORE[dateVal];
+  baseVersion = record ? record.version : 0;
+  if (record) {
     document.getElementById('bacSiTruc').value = record.bacSiTruc || '';
     document.getElementById('dieuDuongTruc').value = record.dieuDuongTruc || '';
-
-    FIELD_IDS.forEach(id => {
-      if (document.getElementById(id)) {
-        const val = record[id];
-        document.getElementById(id).value = (val !== undefined && val !== null && val !== '') ? val : 0;
-      }
-    });
-    tinhToan();
-
-    PATIENT_BOX_IDS.forEach(boxId => {
-      const container = document.getElementById(boxId);
-      container.innerHTML = '';
-      const list = record[boxId] || [];
-      list.forEach(p => themBenhNhan(boxId, p.info || '', p.ns || '', p.diag || ''));
-    });
-
-    badge.className = 'status-badge saved';
-    badge.innerText = '✅ Đã lưu trên máy (' + dateVal + ')';
-  } else {
-    xoaForm(false);
-    
-    const prevDate = new Date(dateVal);
-    prevDate.setDate(prevDate.getDate() - 1);
-    const prevKey = prevDate.toISOString().split('T')[0];
-    if (store[prevKey] && store[prevKey].soCaHienTai !== undefined) {
-      document.getElementById('benhCu').value = store[prevKey].soCaHienTai;
-    }
-    
-    tinhToan();
-    badge.className = 'status-badge new';
-    badge.innerText = '📝 Ngày mới (Chưa lưu)';
+    FIELD_IDS.forEach(id => { document.getElementById(id).value = record[id] || 0; });
+    PATIENT_BOX_IDS.forEach(boxId => (record[boxId] || []).forEach(p => themBenhNhan(boxId, p.info || '', p.ns || '', p.diag || '')));
   }
+  benhCuTuDong(dateVal);
+  sanSang = true;
+  capNhatBangLichSu();
+  baoTrangThai(record ? 'saved' : 'new', record ? '✅ Đã lưu chung, cập nhật ' + record.ngayCapNhat : '📝 Ngày mới (Chưa lưu)');
 }
-
 // 7. Lưu dữ liệu cả 2 Tab
-function luuDuLieuNgay() {
+async function luuDuLieuNgay() {
+  if (!sanSang) { alert('Chưa tải xong dữ liệu, chưa thể lưu.'); return; }
+  document.querySelectorAll('.p-diag').forEach(t => handleShortcutInput(t, true));
   const dateVal = document.getElementById('ngayBaoCao').value;
   if (!dateVal) {
     alert('Vui lòng chọn ngày báo cáo!');
@@ -1032,18 +1040,22 @@ function luuDuLieuNgay() {
     record[boxId] = list;
   });
 
-  const store = getStore();
-  store[dateVal] = record;
-  saveStore(store);
-
-  const badge = document.getElementById('statusBadge');
-  badge.className = 'status-badge saved';
-  badge.innerText = '✅ Đã lưu thành công (' + dateVal + ')';
-
-  capNhatBangLichSu();
-  alert('Đã lưu thành công dữ liệu ngày ' + dateVal + ' (Gồm cả Số liệu & Thông tin BN)');
+  await guiThayDoi({ action: 'save', date: dateVal, record: record }, 'Đã lưu chung dữ liệu ngày ' + dateVal);
 }
-
+async function guiThayDoi(body, thongBao) {
+  body.baseVersion = baseVersion;
+  sanSang = false; baoTrangThai('new', '⏳ Đang lưu...');
+  try {
+    await goiMayChu(body);
+    hienThi(body.date);
+    alert(thongBao);
+  } catch (e) {
+    sanSang = true; baoTrangThai('new', '⚠️ CHƯA LƯU');
+    if (e.message === 'conflict') {
+      if (confirm('Người khác vừa cập nhật ngày này. Tải bản mới? (Phần bạn đang nhập sẽ mất, hãy ghi lại trước)')) taiDuLieuTheoNgay();
+    } else alert('CHƯA LƯU được. Kiểm tra mạng / mã khoa rồi bấm Lưu lại.');
+  }
+}
 // 8. Xóa toàn bộ form ngày này (Đặt lại về số 0)
 function xoaForm(clearDate = false) {
   document.getElementById('bacSiTruc').value = '';
@@ -1055,8 +1067,9 @@ function xoaForm(clearDate = false) {
   PATIENT_BOX_IDS.forEach(boxId => {
     document.getElementById(boxId).innerHTML = '';
   });
+  if (!clearDate && sanSang) benhCuTuDong(document.getElementById('ngayBaoCao').value);
   if (clearDate) {
-    document.getElementById('ngayBaoCao').value = new Date().toISOString().split('T')[0];
+    document.getElementById('ngayBaoCao').value = ngayVN();
   }
   tinhToan();
 }
@@ -1072,15 +1085,10 @@ function xoaNgayHienTai() {
     return;
   }
 
-  if (confirm(`Bạn có chắc muốn xóa dữ liệu ngày ${dateVal}?`)) {
-    delete store[dateVal];
-    saveStore(store);
-    taiDuLieuTheoNgay();
-    capNhatBangLichSu();
-    alert('Đã xóa dữ liệu ngày ' + dateVal);
+  if (confirm(`Xóa dữ liệu CHUNG ngày ${dateVal}? Cả khoa sẽ không còn thấy.`)) {
+    guiThayDoi({ action: 'delete', date: dateVal }, 'Đã xóa dữ liệu ngày ' + dateVal);
   }
 }
-
 // 10. Cập nhật bảng tóm tắt lịch sử
 function capNhatBangLichSu() {
   const store = getStore();
@@ -1105,7 +1113,7 @@ function capNhatBangLichSu() {
     
     let trucInfo = '-';
     if (r.bacSiTruc || r.dieuDuongTruc) {
-      trucInfo = `${r.bacSiTruc || ''}${r.bacSiTruc && r.dieuDuongTruc ? ' / ' : ''}${r.dieuDuongTruc || ''}`;
+      trucInfo = `${esc(r.bacSiTruc || '')}${r.bacSiTruc && r.dieuDuongTruc ? ' / ' : ''}${esc(r.dieuDuongTruc || '')}`;
     }
 
     tr.innerHTML = `
@@ -1205,16 +1213,15 @@ function xuatExcel() {
     XLSX.utils.book_append_sheet(wb, ws2, "ThongTinBenhNhan");
   }
 
-  const tenFile = `Bao_Cao_Khoa_Tim_Mach_${new Date().toISOString().split('T')[0]}.xlsx`;
+  const tenFile = `Bao_Cao_Khoa_Tim_Mach_${ngayVN()}.xlsx`;
   XLSX.writeFile(wb, tenFile);
 }
 
 // Khởi chạy khi tải trang
 window.onload = function() {
-  const today = new Date().toISOString().split('T')[0];
+  const today = ngayVN();
   document.getElementById('ngayBaoCao').value = today;
-  taiDuLieuTheoNgay();
-  capNhatBangLichSu();
+  if (localStorage.getItem('MA_KHOA')) taiDuLieuTheoNgay(); else hienKhungMa(true);
 };
 </script>
 </body>
